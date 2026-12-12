@@ -31,6 +31,7 @@ env.example               шаблон .env (сам .env с ключами в gi
 config/models.ini         основная коллекция моделей (в git)
 config/models.local.d/    модели, добавленные на сервере через add-model.sh (не в git)
 skills/<имя>/SKILL.md     навыки для Open WebUI
+openwebui/functions/      функции Open WebUI (кнопка «Размышления»)
 scripts/deploy.sh         git pull + применить изменения
 scripts/add-model.sh      интерактивно скачать и добавить модель с Hugging Face
 scripts/remove-model.sh   убрать модель из коллекции
@@ -63,6 +64,13 @@ docker compose logs -f llama-router
 Модели, добавленные так, живут в `config/models.local.d/` только на сервере (не в git).
 Постоянные модели коллекции — в `config/models.ini` (правятся через репозиторий).
 Итоговый файл для роутера собирает `scripts/gen-models.sh` в `config/.generated/models.ini`.
+
+### Кнопка «Размышления» (thinking) в чате
+`openwebui/functions/think_toggle.py` — фильтр Open WebUI. Установка: Функции → «+» → вставить код →
+сохранить → включить → сделать глобальным (или привязать к моделям). В поле ввода чата появится
+кнопка: включена — модель рассуждает перед ответом, выключена — отвечает сразу.
+Для этого у моделей в INI рассуждения по умолчанию выключены:
+`chat-template-kwargs = {"enable_thinking": false}`.
 
 ### Навыки (skills)
 Исходники — в `skills/`. `deploy.sh` пакует их в `dist/skills/*.zip`;
