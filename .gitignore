@@ -7,3 +7,9 @@
 *.bak*
 *.zip
 dist/
+
+# собирается scripts/gen-models.sh
+config/.generated/
+# модели, добавленные на сервере через add-model.sh (локальные для этого сервера)
+config/models.local.d/
+__pycache__/

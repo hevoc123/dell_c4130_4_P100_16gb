@@ -28,9 +28,12 @@
 ```
 docker-compose.yml        все сервисы
 env.example               шаблон .env (сам .env с ключами в git не хранится)
-config/models.ini         коллекция моделей: что видно в выборе моделей Open WebUI
+config/models.ini         основная коллекция моделей (в git)
+config/models.local.d/    модели, добавленные на сервере через add-model.sh (не в git)
 skills/<имя>/SKILL.md     навыки для Open WebUI
 scripts/deploy.sh         git pull + применить изменения
+scripts/add-model.sh      интерактивно скачать и добавить модель с Hugging Face
+scripts/remove-model.sh   убрать модель из коллекции
 scripts/models.sh         список моделей, загрузка/выгрузка
 scripts/bench.sh          замер скорости модели
 scripts/pack-skills.sh    упаковать навыки в dist/skills/*.zip
@@ -47,10 +50,19 @@ cd ~/dell_c4130_4_p100_16gb
 docker compose logs -f llama-router
 ```
 
-### Добавить модель
-1. Скачать GGUF в `/srv/models/hot/<папка>/` (для Qwen3.8 — UD-кванты Unsloth).
-2. Добавить секцию в `config/models.ini`, закоммитить, запушить.
-3. На сервере: `./scripts/deploy.sh` — роутер перезапустится сам.
+### Добавить модель (интерактивно)
+```bash
+./scripts/add-model.sh unsloth/gemma-4-26b-a4b-it-GGUF
+```
+Скрипт покажет кванты с размерами и отметкой «влезет / нет», скачает выбранный в
+`/srv/models/hot/<имя>/`, подберёт контекст, добавит модель в коллекцию, перезапустит роутер
+и по желанию замерит скорость. Обновите страницу Open WebUI — модель появится в списке.
+
+Убрать: `./scripts/remove-model.sh <имя> [--delete-files]`.
+
+Модели, добавленные так, живут в `config/models.local.d/` только на сервере (не в git).
+Постоянные модели коллекции — в `config/models.ini` (правятся через репозиторий).
+Итоговый файл для роутера собирает `scripts/gen-models.sh` в `config/.generated/models.ini`.
 
 ### Навыки (skills)
 Исходники — в `skills/`. `deploy.sh` пакует их в `dist/skills/*.zip`;

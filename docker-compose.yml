@@ -32,7 +32,7 @@ services:
     volumes:
       - /srv/models/hot:/models/hot:ro
       - /srv/models/cold:/models/cold:ro
-      - ./config/models.ini:/config/models.ini:ro
+      - ./config/.generated/models.ini:/config/models.ini:ro
     environment:
       CUDA_DEVICE_ORDER: PCI_BUS_ID
     networks:
@@ -45,7 +45,8 @@ services:
             - driver: nvidia
               device_ids: ["0", "1", "2", "3"]
               capabilities: [gpu]
-    # Только параметры роутера! Параметры моделей — в config/models.ini
+    # Итоговый models.ini собирает scripts/gen-models.sh (config/models.ini + config/models.local.d/*.ini).
+    # Только параметры роутера! Параметры моделей — в INI
     # (аргументы командной строки наследуются всеми моделями и перекрывают INI).
     command:
       - --models-preset

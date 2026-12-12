@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 [[ -f .env ]] || { echo "Нет .env: cp env.example .env и заполните ключи"; exit 1; }
 
 hash_of() { sha256sum "$@" 2>/dev/null | sha256sum | cut -c1-16; }
-before_ini=$(hash_of config/models.ini)
+before_ini=$(hash_of config/.generated/models.ini)
 before_rev=$(git rev-parse --short HEAD)
 
 if [[ "${1:-}" != "--no-pull" ]]; then
@@ -16,6 +16,9 @@ if [[ "${1:-}" != "--no-pull" ]]; then
 fi
 after_rev=$(git rev-parse --short HEAD)
 [[ "$before_rev" != "$after_rev" ]] && git --no-pager log --oneline "$before_rev..$after_rev"
+
+echo "== сборка коллекции моделей"
+./scripts/gen-models.sh
 
 echo "== проверка конфигурации"
 docker compose config -q
@@ -25,7 +28,7 @@ echo "== запуск/обновление сервисов"
 docker compose up -d --remove-orphans
 
 # models.ini монтируется файлом — compose не видит его изменений, перезапускаем роутер сами
-if [[ "$before_ini" != "$(hash_of config/models.ini)" ]]; then
+if [[ "$before_ini" != "$(hash_of config/.generated/models.ini)" ]]; then
   echo "== models.ini изменился — перезапуск llama-router"
   docker compose restart llama-router
 fi
