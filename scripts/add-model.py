@@ -36,19 +36,43 @@ def c(text, code):
     return f"\033[{code}m{text}\033[0m" if sys.stdout.isatty() else text
 
 
+def read_line(prompt):
+    """Чтение ответа без падений на «битой» кодировке терминала."""
+    sys.stdout.write(prompt)
+    sys.stdout.flush()
+    raw = sys.stdin.buffer.readline()
+    if not raw:
+        return ""
+    for enc in ("utf-8", "cp1251", "koi8-r"):
+        try:
+            return raw.decode(enc).strip()
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", "replace").strip()
+
+
 def ask(prompt, default=None):
     hint = f" [{default}]" if default not in (None, "") else ""
-    try:
-        ans = input(f"{prompt}{hint}: ").strip()
-    except EOFError:
-        ans = ""
+    ans = read_line(f"{prompt}{hint}: ")
     return ans or (default if default is not None else "")
+
+
+YES = {"y", "yes", "д", "да", "н"}     # «н» — это y в русской раскладке
+NO = {"n", "no", "н", "нет", "т"}      # «т» — это n в русской раскладке
+NO.discard("н")
 
 
 def yes(prompt, default=True):
     d = "Y/n" if default else "y/N"
-    ans = ask(f"{prompt} ({d})", "").lower()
-    return default if not ans else ans in ("y", "yes", "д", "да")
+    while True:
+        ans = ask(f"{prompt} ({d})", "").lower()
+        if not ans:
+            return default
+        if ans in YES:
+            return True
+        if ans in NO:
+            return False
+        print("  ответьте y (да) или n (нет), Enter — по умолчанию")
 
 
 def die(msg):
