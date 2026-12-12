@@ -257,7 +257,9 @@ def main():
     mm = mmproj_files(files)
     if mm:
         # F16/BF16 — тот же результат, что F32, но вдвое меньше видеопамяти
-        rank = lambda p: next((i for i, t in enumerate(("f16", "bf16", "q8", "f32")) if t in p.lower()), 9)
+        # на Pascal нет аппаратного bf16, поэтому F16 впереди BF16
+        rank = lambda p: next((i for i, t in enumerate((r"(?<!b)f16", r"bf16", r"q8", r"f32"))
+                               if re.search(t, p.lower())), 9)
         best = sorted(mm, key=lambda x: (rank(x[0]), x[1]))[0]
         if yes(f"Есть файл для картинок (vision, {best[0]}, {best[1] / GiB:.1f} GiB). Скачать и включить?", False):
             mmproj = best[0]
