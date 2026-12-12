@@ -1,4 +1,4 @@
-# ServerRoom AI
+# ServerRoom AI — Dell C4130, 4× Tesla P100
 
 Локальные LLM для команды: **llama.cpp** (router mode) + **Open WebUI** + **Open Terminal**
 на Dell PowerEdge C4130 с 4× Tesla P100 (Pascal, sm_60).
@@ -40,7 +40,7 @@ scripts/setup-docker-nvidia.sh   первичная установка Docker + 
 ## Ежедневная работа
 
 ```bash
-cd ~/serverroom-ai
+cd ~/dell_c4130_4_p100_16gb
 ./scripts/deploy.sh              # подтянуть изменения из репозитория и применить
 ./scripts/models.sh              # какие модели есть и какая загружена
 ./scripts/bench.sh qwen3.6-35b-a3b
