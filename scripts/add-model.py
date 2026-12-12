@@ -125,13 +125,14 @@ def mmproj_files(files):
 
 
 # ---------- железо ----------
-def vram_total_gib():
+def vram_gpus():
+    """(сумма GiB, число GPU)"""
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, check=True).stdout
-        return sum(int(x) for x in out.split()) / 1024
+                             capture_output=True, text=True, check=True).stdout.split()
+        return sum(int(x) for x in out) / 1024, len(out)
     except Exception:
-        return 60.0
+        return 64.0, 4
 
 
 def disk_free_gib(path):
@@ -190,8 +191,9 @@ def main():
     if not quants:
         die("В репозитории нет GGUF-файлов (нужен репозиторий с суффиксом -GGUF).")
 
-    vram = vram_total_gib()
-    usable = vram * 0.94 - 1.5          # служебные буферы CUDA на 4 картах
+    vram, ngpu = vram_gpus()
+    # служебная память CUDA (~0.35 GiB на карту) + рабочие буферы llama.cpp (~1.5 GiB)
+    usable = vram - 0.35 * ngpu - 1.5
     disk = disk_free_gib(MODELS_HOST)
     print(f"\nВидеопамять: {vram:.0f} GiB (под модель+контекст ~{usable:.0f}) · свободно на диске: {disk:.0f} GiB\n")
 
