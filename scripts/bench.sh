@@ -8,13 +8,24 @@ model=${1:?укажите модель из config/models.ini}
 runs=${2:-2}
 LLAMA_API_KEY=$(grep -E '^LLAMA_API_KEY=' .env | cut -d= -f2-)
 
+# ждём, пока роутер поднимется (например, сразу после restart)
+for _ in $(seq 60); do curl -sf localhost:8080/health >/dev/null && break; sleep 2; done
+curl -sf localhost:8080/health >/dev/null || { echo "Роутер не отвечает: docker compose logs --tail 40 llama-router"; exit 1; }
+echo "Модель $model: первый запрос включает её загрузку (до нескольких минут)..."
+
 for i in $(seq "$runs"); do
   python3 - "$model" <<'EOF' | curl -s --max-time 900 localhost:8080/v1/chat/completions \
       -H "Authorization: Bearer $LLAMA_API_KEY" -H 'Content-Type: application/json' -d @- \
     | python3 -c "
 import sys, json
-r = json.load(sys.stdin)
-if 'timings' not in r: print('ошибка:', r); sys.exit(1)
+raw = sys.stdin.read()
+try:
+    r = json.loads(raw)
+except ValueError:
+    print('ошибка: пустой или не-JSON ответ сервера:', raw[:300] or '(пусто)')
+    print('смотрите: docker compose logs --tail 60 llama-router'); sys.exit(1)
+if 'timings' not in r:
+    print('ошибка:', r.get('error', r)); print('смотрите: docker compose logs --tail 60 llama-router'); sys.exit(1)
 t = r['timings']
 print('prompt: %d tok за %.1f c = %.1f t/s | gen: %.1f t/s' % (t['prompt_n'], t['prompt_ms']/1000, t['prompt_per_second'], t['predicted_per_second']))"
 import json, random, sys
