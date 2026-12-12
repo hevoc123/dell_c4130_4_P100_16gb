@@ -1,0 +1,114 @@
+# ServerRoom AI: llama.cpp (router mode) + Open WebUI + Open Terminal на 4× Tesla P100 (sm_60), CUDA 12.8.
+#
+# Имя проекта закреплено, чтобы контейнеры, сеть и тома совпадали со старым каталогом ~/llm-docker.
+name: llm-docker
+
+# Сборка образа llama.cpp (после обновления LLAMA_REF в .env):
+#   docker compose --profile build build && docker builder prune -af
+# Обычный запуск/обновление: ./scripts/deploy.sh
+
+services:
+  # ---- только сборка образа llama.cpp под Pascal ----
+  llama-build:
+    profiles: ["build"]
+    image: ${LLAMA_IMAGE:-local/llama.cpp:server-cuda12.8-sm60}
+    build:
+      context: https://github.com/ggml-org/llama.cpp.git#${LLAMA_REF:-master}
+      dockerfile: .devops/cuda.Dockerfile
+      target: server
+      args:
+        CUDA_VERSION: "12.8.1"     # 12.x; CUDA 13 убрала sm_60
+        UBUNTU_VERSION: "24.04"
+        CUDA_DOCKER_ARCH: "60"     # -> -DCMAKE_CUDA_ARCHITECTURES=60
+
+  # ---- llama-server в router mode: модели из config/models.ini, одна в памяти ----
+  llama-router:
+    image: ${LLAMA_IMAGE:-local/llama.cpp:server-cuda12.8-sm60}
+    pull_policy: never
+    container_name: llama-router
+    restart: unless-stopped
+    ports:
+      - "${LLAMA_BIND:-127.0.0.1}:8080:8080"
+    volumes:
+      - /srv/models/hot:/models/hot:ro
+      - /srv/models/cold:/models/cold:ro
+      - ./config/models.ini:/config/models.ini:ro
+    environment:
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+    networks:
+      default:
+        aliases: [llama]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0", "1", "2", "3"]
+              capabilities: [gpu]
+    # Только параметры роутера! Параметры моделей — в config/models.ini
+    # (аргументы командной строки наследуются всеми моделями и перекрывают INI).
+    command:
+      - --models-preset
+      - /config/models.ini
+      - --models-max
+      - "${MODELS_MAX:-1}"
+      - --api-key
+      - ${LLAMA_API_KEY:?задайте LLAMA_API_KEY в .env}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+    logging: &logging
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+
+  # ---- веб-чат ----
+  webui:
+    image: ghcr.io/open-webui/open-webui:${WEBUI_TAG:-main}
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      - "${WEBUI_BIND:-0.0.0.0}:3000:8080"
+    volumes:
+      - /srv/open-webui:/app/backend/data
+    environment:
+      WEBUI_NAME: ${WEBUI_NAME:-ServerRoom AI}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?задайте WEBUI_SECRET_KEY в .env}
+      ENABLE_OLLAMA_API: "false"
+      OPENAI_API_BASE_URL: http://llama:8080/v1
+      OPENAI_API_KEY: ${LLAMA_API_KEY}
+      ENABLE_SIGNUP: "true"
+      DEFAULT_USER_ROLE: pending
+      # загрузка крупной модели при переключении может идти несколько минут
+      AIOHTTP_CLIENT_TIMEOUT: "900"
+      # Фоновые запросы к модели выключены (на P100 они мешают основным ответам).
+      # Open WebUI берёт эти значения только при первом запуске — дальше настройки в UI.
+      ENABLE_AUTOCOMPLETE_GENERATION: "false"
+      ENABLE_TAGS_GENERATION: "false"
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+      ENABLE_TITLE_GENERATION: "false"
+      ENABLE_SEARCH_QUERY_GENERATION: "false"
+      ENABLE_RETRIEVAL_QUERY_GENERATION: "false"
+      ANONYMIZED_TELEMETRY: "false"
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+    logging: *logging
+
+  # ---- Open Terminal: Python-песочница для модели (docx/pptx/xlsx/pdf) ----
+  # Порт наружу не открыт: доступ только у Open WebUI (http://open-terminal:8000)
+  open-terminal:
+    image: ghcr.io/open-webui/open-terminal:latest
+    container_name: open-terminal
+    restart: unless-stopped
+    volumes:
+      - /srv/open-terminal:/home
+    environment:
+      OPEN_TERMINAL_API_KEY: ${TERMINAL_API_KEY:?задайте TERMINAL_API_KEY в .env}
+      OPEN_TERMINAL_MULTI_USER: "true"
+      OPEN_TERMINAL_PACKAGES: "fonts-dejavu-core"
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: "4.0"
+    logging: *logging
