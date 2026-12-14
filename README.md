@@ -63,6 +63,8 @@ docker compose logs -f llama-router
 
 Модели, добавленные так, живут в `config/models.local.d/` только на сервере (не в git).
 Постоянные модели коллекции — в `config/models.ini` (правятся через репозиторий).
+Секция в `models.local.d` с тем же именем, что в `models.ini`, заменяет её целиком —
+так можно на сервере поменять настройки основной модели, не трогая файл из git.
 Итоговый файл для роутера собирает `scripts/gen-models.sh` в `config/.generated/models.ini`.
 
 ### Кнопка «Размышления» (thinking) в чате
