@@ -144,6 +144,11 @@ def group_quants(files):
     return sorted(out, key=lambda g: g["size"])
 
 
+def engram_sizes(files):
+    """Размеры файлов таблицы n-грамм (engram/PLE) — такие шарды остаются в RAM, не в VRAM."""
+    return {s for p, s in files if "engram" in p.lower() or "/ple" in p.lower()}
+
+
 def mmproj_files(files):
     return [(p, s) for p, s in files if p.endswith(".gguf") and "mmproj" in p.lower()]
 
@@ -212,6 +217,11 @@ def main():
     print(f"Читаю список файлов {repo} ...")
     files = hf_files(repo)
     quants = group_quants(files)
+    eng = engram_sizes(files)
+    for q in quants:
+        # шард размером с таблицу n-грамм — это она; в видеопамять не идёт
+        q["ram_only"] = sum(s for p, s in files if p in q["files"] and s in eng) if eng else 0
+        q["vram"] = q["size"] - q["ram_only"]
     if not quants:
         die("В репозитории нет GGUF-файлов (нужен репозиторий с суффиксом -GGUF).")
 
@@ -222,7 +232,7 @@ def main():
     print(f"\nВидеопамять: {vram:.0f} GiB (под модель+контекст ~{usable:.0f}) · свободно на диске: {disk:.0f} GiB\n")
 
     for i, q in enumerate(quants, 1):
-        gib = q["size"] / GiB
+        gib = q["vram"] / GiB
         free = usable - gib
         if free >= 6:
             mark = c("✓ влезет", "32")
@@ -231,17 +241,19 @@ def main():
         else:
             mark = c("✗ не влезет", "31")
         parts = f" ({len(q['files'])} частей)" if len(q["files"]) > 1 else ""
+        if q["ram_only"]:
+            parts += f" + {q['ram_only'] / GiB:.1f} GiB таблица n-грамм в RAM"
         print(f"  {i:>2}. {q['label']:<55} {gib:6.1f} GiB  {mark}{parts}")
 
-    fits = [i for i, q in enumerate(quants, 1) if usable - q["size"] / GiB >= 6]
+    fits = [i for i, q in enumerate(quants, 1) if usable - q["vram"] / GiB >= 6]
     default = str(fits[-1]) if fits else ""
     choice = ask("\nНомер кванта", default)
     if not choice.isdigit() or not 1 <= int(choice) <= len(quants):
         die("Неверный номер.")
     q = quants[int(choice) - 1]
-    gib = q["size"] / GiB
-    if gib > disk - 5:
-        die(f"Не хватит места на диске: нужно {gib:.0f} GiB, свободно {disk:.0f} GiB.")
+    if q["size"] / GiB > disk - 5:
+        die(f"Не хватит места на диске: нужно {q['size'] / GiB:.0f} GiB, свободно {disk:.0f} GiB.")
+    gib = q["vram"] / GiB
     if usable - gib < 2 and not yes(c("Модель почти не оставит места под контекст. Всё равно добавить?", "33"), False):
         sys.exit(0)
 
@@ -271,7 +283,7 @@ def main():
     if not Path(hf).exists():
         die("Не найден hf CLI: sudo apt install -y pipx && pipx install huggingface_hub")
     includes = ["--include", q["include"]] + (["--include", mmproj] if mmproj else [])
-    print(c(f"\n== Загрузка {gib:.1f} GiB в {target} (прерванная загрузка продолжится при повторном запуске)", "1"))
+    print(c(f"\n== Загрузка {q['size'] / GiB:.1f} GiB в {target} (прерванная загрузка продолжится при повторном запуске)", "1"))
     r = run([hf, "download", repo, *includes, "--local-dir", str(target)])
     if r.returncode != 0:
         die("Загрузка не удалась. Запустите скрипт ещё раз — скачанное не потеряется.")

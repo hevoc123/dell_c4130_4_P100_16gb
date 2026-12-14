@@ -36,5 +36,13 @@ fi
 # архивы навыков для импорта в Open WebUI
 ./scripts/pack-skills.sh >/dev/null
 
+# модель по умолчанию — сразу в память, чтобы первый запрос не ждал загрузки
+default=$(grep -E '^DEFAULT_MODEL=' .env | cut -d= -f2- || true)
+if [[ -n "$default" ]]; then
+  for _ in $(seq 60); do curl -sf localhost:8080/health >/dev/null && break; sleep 2; done
+  echo "== загрузка модели по умолчанию: $default"
+  ./scripts/models.sh load "$default" >/dev/null || echo "! не удалось загрузить $default"
+fi
+
 echo "== состояние"
 docker compose ps --format 'table {{.Name}}\t{{.Status}}'

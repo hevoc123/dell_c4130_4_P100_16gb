@@ -1,4 +1,5 @@
-# ServerRoom AI: llama.cpp (router mode) + Open WebUI + Open Terminal на 4× Tesla P100 (sm_60), CUDA 12.8.
+# ServerRoom AI — Dell PowerEdge C4130, 4× Tesla P100 16 ГБ (sm_60), CUDA 12.8.
+# llama.cpp (router mode) + Open WebUI + Open Terminal.
 #
 # Имя проекта закреплено, чтобы контейнеры, сеть и тома совпадали со старым каталогом ~/llm-docker.
 name: llm-docker
@@ -79,6 +80,8 @@ services:
       ENABLE_OLLAMA_API: "false"
       OPENAI_API_BASE_URL: http://llama:8080/v1
       OPENAI_API_KEY: ${LLAMA_API_KEY}
+      # модель для новых чатов (действует при первом запуске Open WebUI)
+      DEFAULT_MODELS: ${DEFAULT_MODEL:-qwen4-35b-a3b}
       ENABLE_SIGNUP: "true"
       DEFAULT_USER_ROLE: pending
       # загрузка крупной модели при переключении может идти несколько минут
