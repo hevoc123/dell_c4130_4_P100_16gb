@@ -105,6 +105,7 @@ docker compose up -d llama-router
 | Модель | Обработка запроса | Генерация |
 |---|---|---|
 | qwen3.6-35b-a3b (Q4_K_M) | ~850 t/s | ~53 t/s |
+| qwen3.8-27b (UD-Q4_K_M, flash-attn, ctx 524288) | ~206 t/s | ~13 t/s |
 | qwen3.5-122b-a10b (UD-IQ4_XS, `n-gpu-layers = 48`, flash-attn, ctx 131072) | ~210 t/s | ~18.5 t/s |
 | qwen2.5-32b (Q5_K_M, 2 GPU) | ~153 t/s | ~8–10 t/s |
 
