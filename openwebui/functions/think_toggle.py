@@ -2,7 +2,7 @@
 title: Размышления
 author: dell_c4130_4_P100_16gb
 version: 0.1.0
-description: Кнопка «Размышления» в поле ввода. Включена — модель сначала рассуждает (thinking), выключена — отвечает сразу. Для моделей Qwen3.x на llama-server (chat_template_kwargs.enable_thinking).
+description: Кнопка «Размышления» в поле ввода. Включена — модель сначала рассуждает (thinking), выключена — отвечает сразу. Для моделей Qwen3.x на llama-server (chat_template_kwargs.enable_thinking; по умолчанию на сервере reasoning = off).
 """
 
 from typing import Optional

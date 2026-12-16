@@ -294,8 +294,9 @@ def main():
              f"[{name}]",
              f"model = {MODELS_CONT}/{name}/{q['first']}",
              f"ctx-size = {ctx}"]
-    if no_think:
-        lines.append('chat-template-kwargs = {"enable_thinking": false}')
+    # по умолчанию (секция [*]) рассуждения выключены; включаем, если попросили
+    if not no_think:
+        lines.append("reasoning = auto")
     if mmproj:
         lines.append(f"mmproj = {MODELS_CONT}/{name}/{mmproj}")
     ini = LOCAL_DIR / f"{name}.ini"
