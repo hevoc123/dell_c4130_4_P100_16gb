@@ -5,6 +5,8 @@
 - Рассуждения выключаются параметром `reasoning = off` в `[*]` вместо устаревшего
   `chat-template-kwargs {"enable_thinking": false}` (у Qwen4 старый способ переставал работать в API)
 - `n-predict = 8192` в `[*]`: ограничение длины ответа для клиентов без `max_tokens`
+- `models.extra.example.ini`: Qwen3.8-27B в Q8_0 (вместо Q4_K_M), добавлена NemoChonk-Nano-95B-A7B
+  (Mistral 5 Nano Preview) с подобранными настройками; таблица замеров в `docs/04-modeli.md`
 - Шлюз `api-gateway` для внешнего доступа к API (zrok, n8n) с ограничением частоты запросов
 
 ## v1.0 — 2026-12-15
