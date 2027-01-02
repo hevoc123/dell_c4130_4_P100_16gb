@@ -18,6 +18,35 @@ sudo systemctl enable --now containerd docker.socket
 sudo systemctl restart docker
 ```
 
+## GPU пропали: `Driver/library version mismatch`, `nvidia-persistenced/socket: no such file`
+
+Автоматическое обновление поменяло пакеты драйвера (в памяти — старый модуль) и, возможно, ядро.
+Контейнер llama-router не стартует, `nvidia-smi` пишет `Driver/library version mismatch`.
+
+**Не перезагружайтесь сразу** — сначала проверьте, что модуль NVIDIA собран для нового ядра:
+
+```bash
+ls /lib/modules/              # установленные ядра
+dkms status | grep nvidia     # для КАЖДОГО ядра должно быть installed
+sudo dkms autoinstall -k <новое ядро>   # если для нового ядра строки нет
+```
+
+Затем `sudo reboot`, `nvidia-smi`, `docker compose up -d`.
+Чтобы не повторилось: `sudo ./scripts/lock-updates.sh` (делает и `install-driver.sh`) — драйвер
+и ядро перестают обновляться автоматически.
+
+### Ручное обновление драйвера и ядра
+
+```bash
+sudo ./scripts/lock-updates.sh --unlock
+sudo apt update && sudo apt upgrade
+dkms status | grep nvidia     # installed для каждого ядра из ls /lib/modules
+sudo reboot
+nvidia-smi
+sudo ./scripts/lock-updates.sh
+```
+Ветка драйвера — только 580 (последняя с поддержкой Pascal).
+
 ## `permission denied` при работе с Docker
 
 `sudo usermod -aG docker $USER`, затем выйти и зайти снова.

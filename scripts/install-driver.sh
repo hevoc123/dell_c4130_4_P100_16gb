@@ -11,6 +11,7 @@ BRANCH=580-server
 if nvidia-smi -L >/dev/null 2>&1; then
   echo "✓ Драйвер уже работает:"
   nvidia-smi --query-gpu=index,pci.bus_id,name,memory.total,driver_version --format=csv
+  "$(dirname "$0")/lock-updates.sh"
   exit 0
 fi
 
@@ -33,8 +34,8 @@ apt-get install -y "nvidia-utils-${BRANCH}"
 # держать драйвер загруженным между задачами (быстрее старт, стабильнее)
 systemctl enable nvidia-persistenced 2>/dev/null || true
 
-# не обновлять ветку драйвера случайно
-apt-mark hold "nvidia-driver-${BRANCH}" "nvidia-utils-${BRANCH}" 2>/dev/null || true
+# драйвер и ядро — только вручную: автообновление может сломать GPU до перезагрузки или после неё
+"$(dirname "$0")/lock-updates.sh"
 
 update-initramfs -u
 echo
