@@ -2,6 +2,8 @@
 
 ## Не выпущено
 
+- Замеры: Qwen4 на свежей llama.cpp ~736 / ~40 t/s; `split-mode = tensor` проверен — на этом
+  сервере медленнее `layer` (выводы в `docs/04-modeli.md`)
 - Скрипты (`bench`, `models`, `deploy`, `add-model`) обращаются к роутеру по адресу из `LLAMA_BIND`
   (раньше — только localhost; при открытии в локальной сети писали «Роутер не отвечает»)
 - `scripts/lock-updates.sh`: драйвер NVIDIA и ядро исключены из автообновлений (unattended-upgrades
