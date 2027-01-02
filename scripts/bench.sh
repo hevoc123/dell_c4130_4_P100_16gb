@@ -9,14 +9,15 @@ model=${1:?укажите модель из config/models.ini}
 runs=${2:-2}
 size=${3:-120}
 LLAMA_API_KEY=$(grep -E '^LLAMA_API_KEY=' .env | cut -d= -f2-)
+source scripts/llama-url.sh
 
 # ждём, пока роутер поднимется (например, сразу после restart)
-for _ in $(seq 60); do curl -sf localhost:8080/health >/dev/null && break; sleep 2; done
-curl -sf localhost:8080/health >/dev/null || { echo "Роутер не отвечает: docker compose logs --tail 40 llama-router"; exit 1; }
+for _ in $(seq 60); do curl -sf $LLAMA_URL/health >/dev/null && break; sleep 2; done
+curl -sf $LLAMA_URL/health >/dev/null || { echo "Роутер не отвечает ($LLAMA_URL): docker compose logs --tail 40 llama-router"; exit 1; }
 echo "Модель $model: первый запрос включает её загрузку (до нескольких минут)..."
 
 for i in $(seq "$runs"); do
-  python3 - "$model" "$size" <<'EOF' | curl -s --max-time 900 localhost:8080/v1/chat/completions \
+  python3 - "$model" "$size" <<'EOF' | curl -s --max-time 900 $LLAMA_URL/v1/chat/completions \
       -H "Authorization: Bearer $LLAMA_API_KEY" -H 'Content-Type: application/json' -d @- \
     | python3 -c "
 import sys, json

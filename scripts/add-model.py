@@ -24,6 +24,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MODELS_HOST = Path(os.environ.get("MODELS_HOT", "/srv/models/hot"))
+
+
+def llama_url():
+    """Адрес llama-router из LLAMA_BIND в .env (как scripts/llama-url.sh)."""
+    bind = ""
+    env = ROOT / ".env"
+    if env.exists():
+        for ln in env.read_text(encoding="utf-8", errors="replace").splitlines():
+            if ln.startswith("LLAMA_BIND="):
+                bind = ln.split("=", 1)[1].strip().strip('"')
+    if not bind or bind == "0.0.0.0":
+        bind = "127.0.0.1"
+    return f"http://{bind}:8080"
 MODELS_CONT = "/models/hot"
 LOCAL_DIR = ROOT / "config" / "models.local.d"
 
@@ -310,7 +323,7 @@ def main():
     run(["docker", "compose", "restart", "llama-router"], check=True)
     print("Жду готовности роутера ...")
     for _ in range(60):
-        if subprocess.run(["curl", "-sf", "localhost:8080/health"], capture_output=True).returncode == 0:
+        if subprocess.run(["curl", "-sf", f"{llama_url()}/health"], capture_output=True).returncode == 0:
             break
         subprocess.run(["sleep", "2"])
     print(c(f"✓ Модель «{name}» в коллекции. Обновите страницу Open WebUI — она появится в списке.", "32"))
