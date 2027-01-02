@@ -2,6 +2,9 @@
 
 ## Не выпущено
 
+- NemoChonk-Nano-95B-A7B (Mistral) добавлена в стандартную коллекцию как вторая умная модель;
+  `download-models.sh nemo`; модуль изображений на CPU
+- `disabled = true` в `config/models.local.d/<имя>.ini` отключает стандартную модель на сервере
 - Рассуждения выключаются параметром `reasoning = off` в `[*]` вместо устаревшего
   `chat-template-kwargs {"enable_thinking": false}` (у Qwen4 старый способ переставал работать в API)
 - `n-predict = 32768` в `[*]`: ограничение длины ответа для клиентов без `max_tokens`

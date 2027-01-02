@@ -48,7 +48,7 @@ hf auth login
 
 ```bash
 tmux new -s dl
-./scripts/download-models.sh            # обе модели; или: fast / smart
+./scripts/download-models.sh            # все три модели (~190 ГБ); или: fast / smart / nemo
 ```
 
 `Ctrl+B`, затем `D` — отключиться, загрузка продолжится; `tmux attach -t dl` — вернуться.

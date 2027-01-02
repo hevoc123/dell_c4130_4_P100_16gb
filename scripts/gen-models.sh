@@ -4,6 +4,7 @@
 #   config/models.local.d/*.ini — модели, добавленные на этом сервере (add-model.sh), не в git
 # Секция из models.local.d с тем же именем, что в models.ini, ЗАМЕНЯЕТ её целиком
 # (так можно на сервере переопределить настройки модели, не трогая файл из git).
+# Секция с единственной настройкой "disabled = true" убирает модель из коллекции на этом сервере.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p config/.generated
@@ -53,6 +54,11 @@ for f in sorted(glob.glob("config/models.local.d/*.ini")):
     for name, body in secs:
         if name == "*":
             print(f"  ! {f}: секция [*] в локальных файлах игнорируется")
+            continue
+        if re.search(r"^\s*disabled\s*=\s*(true|1|yes)\s*$", body, re.M | re.I):
+            if name in text:
+                order.remove(name); del text[name]
+                print(f"  − {name}: отключена в {f}")
             continue
         if name in text:
             print(f"  ↻ {name}: настройки из {f} заменяют config/models.ini")

@@ -6,6 +6,7 @@
 |---|---|---|---|
 | Qwen4-35B-A3B | Alibaba (Qwen) | Apache 2.0 | да |
 | Qwen3.5-122B-A10B | Alibaba (Qwen) | Apache 2.0 | да |
+| NemoChonk-Nano-95B-A7B | Mistral AI | Mistral 5 Ecosystem Open-Weight License | да; для MaaS и очень крупных компаний — отдельное соглашение с Mistral |
 | Qwen3.6-35B-A3B (доп.) | Alibaba (Qwen) | Apache 2.0 | да |
 | Qwen3.8-27B (доп.) | Alibaba (Qwen) | Apache 2.0 | да |
 
